@@ -25,7 +25,7 @@
 
     .mode-switch {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: var(--space-2);
     }
     .mode-switch__btn {
@@ -47,6 +47,20 @@
       border-color: var(--planet-primary);
       background: var(--planet-white);
     }
+    .inuvet-preview {
+      width: min(520px, 100%);
+      aspect-ratio: 1;
+      margin-inline: auto;
+      overflow: hidden;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--planet-tint);
+      background: var(--planet-neutral);
+    }
+    .inuvet-preview img {
+      display: block;
+      max-width: none;
+    }
+
     .resize-preview {
       list-style: none;
       margin: var(--space-2) 0 0;
@@ -392,6 +406,9 @@
       border: 0;
     }
 
+    @media (max-width: 1100px) {
+      .mode-switch { grid-template-columns: 1fr 1fr; }
+    }
     @media (max-width: 900px) {
       .crop-grid { grid-template-columns: 1fr; }
       .crop-frame { max-height: 360px; }
@@ -412,7 +429,11 @@
       { id: 'crop', label: 'Zuschnitt', hint: '9:16, 4:5 und 1:1' },
       { id: 'circle', label: 'Kreisschneider', hint: 'Portrait mit transparenten Ecken' },
       { id: 'resize', label: 'Verkleinern', hint: 'Skalieren oder beschneiden' },
+      { id: 'inuvet', label: 'Inuvet', hint: 'Produktbilder beschneiden' },
     ];
+
+    // Equal margin on every side. The sketch line was uneven, so the inset is the largest gap and the red guide stays outside the square.
+    const INUVET_MARGIN = 108 / 1024;
 
     const FORMAT_CONFIG = {
       '9x16': { ratio: 9 / 16, label: '9:16' },
@@ -471,6 +492,41 @@
       ctx.arc(exportSize / 2, exportSize / 2, exportSize / 2, 0, Math.PI * 2);
       ctx.fill();
       return canvas.toDataURL('image/png');
+    };
+
+    const fileExtension = (name, mime) => {
+      const match = String(name || '').match(/\.([^.]+)$/);
+      if (match) return match[1];
+      return mime === 'image/jpeg' ? 'jpg' : 'png';
+    };
+
+    const inuvetPixelCrop = (width, height) => {
+      const short = Math.min(width, height);
+      const margin = Math.round(short * INUVET_MARGIN);
+      const crop = Math.max(1, short - margin * 2);
+      return {
+        x: Math.round((width - crop) / 2),
+        y: Math.round((height - crop) / 2),
+        cropWidth: crop,
+        cropHeight: crop,
+        margin,
+      };
+    };
+
+    const cropInuvet = (image, mime) => {
+      const { x, y, cropWidth, cropHeight } = inuvetPixelCrop(image.naturalWidth, image.naturalHeight);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = cropWidth;
+      canvas.height = cropHeight;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(image, x, y, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+      const type = mime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+      return {
+        dataUrl: type === 'image/jpeg' ? canvas.toDataURL(type, 1) : canvas.toDataURL(type),
+        width: cropWidth,
+        height: cropHeight,
+      };
     };
 
     const resizeToWidth = (image, targetWidth, mime) => {
@@ -647,6 +703,33 @@
       );
     };
 
+    const InuvetPreview = ({ url, size }) => {
+      const crop = size ? inuvetPixelCrop(size.w, size.h) : null;
+      return (
+        <div className="circle-stage-block">
+          <div className="inuvet-preview">
+            <img
+              src={url}
+              alt=""
+              draggable={false}
+              style={crop ? {
+                width: `${(size.w / crop.cropWidth) * 100}%`,
+                height: `${(size.h / crop.cropHeight) * 100}%`,
+                marginLeft: `${(-crop.x / crop.cropWidth) * 100}%`,
+                marginTop: `${(-crop.y / crop.cropHeight) * 100}%`,
+              } : { visibility: 'hidden' }}
+            />
+          </div>
+          {crop && (
+            <p className="meta">
+              {size.w} × {size.h} → {crop.cropWidth} × {crop.cropHeight} px
+              {Math.abs(size.w - size.h) <= 1 ? `, Rand ${crop.margin} px` : ''}
+            </p>
+          )}
+        </div>
+      );
+    };
+
     const App = () => {
       const [selectedFiles, setSelectedFiles] = useState([]);
       const [croppedImages, setCroppedImages] = useState([]);
@@ -717,12 +800,12 @@
       };
 
       const getFormattedFileName = (base, format, item) => {
-        if (format === 'resize' || format === 'trim') {
+        if (format === 'resize' || format === 'trim' || format === 'inuvet') {
           const name = item?.originalName || base;
           const match = String(name).match(/^(.*)\.([^.]+)$/);
           const stem = match ? match[1] : name;
           const ext = match ? match[2] : (item?.outExt || 'png');
-          const suffix = item?.nameSuffix || (format === 'trim' ? 'crop' : 'small');
+          const suffix = item?.nameSuffix || (format === 'trim' ? 'crop' : format === 'inuvet' ? 'inuvet' : 'small');
           return `${stem}_${suffix}.${ext}`;
         }
         if (format === '1x1kreis' && item?.circleSize) return `${base}_${format}_${item.circleSize}.png`;
@@ -832,7 +915,9 @@
           ? ['1x1kreis']
           : mode === 'resize'
             ? [resizeMode === 'trim' ? 'trim' : 'resize']
-            : CROP_FORMATS.filter((f) => selectedFormats[f]);
+            : mode === 'inuvet'
+              ? ['inuvet']
+              : CROP_FORMATS.filter((f) => selectedFormats[f]);
         if (!formatsToProcess.length) return;
         if (mode === 'resize' && !resizeReady) return;
 
@@ -874,6 +959,13 @@
               outHeight = resized.height;
               outExt = resized.ext;
               nameSuffix = 'small';
+            } else if (mode === 'inuvet') {
+              const cropped = cropInuvet(img, file.type);
+              crops.inuvet = cropped.dataUrl;
+              outWidth = cropped.width;
+              outHeight = cropped.height;
+              outExt = fileExtension(file.name, file.type);
+              nameSuffix = 'inuvet';
             } else if (mode === 'circle') {
               crops['1x1kreis'] = renderCirclePng(img, circleFrames[i] || defaultCircleFrame(), circleExportSize);
               circleSize = circleExportSize;
@@ -926,7 +1018,7 @@
         const content = await zip.generateAsync({ type: 'blob' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(content);
-        const zipFallback = mode === 'resize' ? 'verkleinert' : mode === 'circle' ? 'kreise' : 'social_crops';
+        const zipFallback = mode === 'resize' ? 'verkleinert' : mode === 'circle' ? 'kreise' : mode === 'inuvet' ? 'inuvet' : 'social_crops';
         link.download = `${customBaseName.trim() || zipFallback}.zip`;
         link.click();
       };
@@ -936,7 +1028,7 @@
           <section className="hero">
             <div className="container flow">
               <h1>Image <em>Crop</em></h1>
-              <p className="sub">Drei getrennte Rubriken: Social-Zuschnitt, Kreisschneider und Verkleinern über die Endbreite.</p>
+              <p className="sub">Zuschnitt, Kreisschneider, Verkleinern und Inuvet-Produktbilder.</p>
             </div>
           </section>
 
@@ -1185,7 +1277,31 @@
                   </div>
                 )}
 
-                {mode !== 'resize' && (
+                {mode === 'inuvet' && previewUrls[circleEditAt] && (
+                  <div className="circle-editor">
+                    <div className="circle-editor__head">
+                      <h3>Inuvet Produktbilder beschneiden</h3>
+                    </div>
+                    {selectedFiles.length > 1 && (
+                      <div className="circle-files">
+                        {selectedFiles.map((file, index) => (
+                          <button
+                            key={`${file.name}-${index}`}
+                            type="button"
+                            className={`circle-file${index === circleEditAt ? ' is-active' : ''}`}
+                            onClick={() => setCircleEditIndex(index)}
+                          >
+                            {file.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <InuvetPreview url={previewUrls[circleEditAt]} size={fileSizes[circleEditAt]} />
+                    <p className="meta">Gleicher Rand auf allen Seiten, Ausgabe ist quadratisch. JPG bleibt JPG, PNG bleibt PNG, ohne zusätzliche Kompression.</p>
+                  </div>
+                )}
+
+                {mode !== 'resize' && mode !== 'inuvet' && (
                 <div className="name-field">
                   <label className="input-label" htmlFor="base-name">Basis-Dateiname (optional)</label>
                   <input
@@ -1213,7 +1329,9 @@
                         ? 'Jetzt beschneiden'
                         : mode === 'resize'
                           ? 'Jetzt verkleinern'
-                          : 'Jetzt verlustfrei zuschneiden'}
+                          : mode === 'inuvet'
+                            ? 'Produktbilder beschneiden'
+                            : 'Jetzt verlustfrei zuschneiden'}
                 </button>
               </section>
             )}
@@ -1222,14 +1340,14 @@
               <section className="flow">
                 <div className="results-head" ref={resultsRef}>
                   <h2>Deine Ergebnisse</h2>
-                  <p>{mode === 'resize' ? 'JPEG bleibt JPEG, PNG bleibt PNG.' : 'Alle Dateien werden als PNG gespeichert.'}</p>
+                  <p>{mode === 'resize' || mode === 'inuvet' ? 'JPEG bleibt JPEG, PNG bleibt PNG.' : 'Alle Dateien werden als PNG gespeichert.'}</p>
                 </div>
 
                 {croppedImages.map((item, idx) => (
                   <article key={item.targetBaseName} className="result-card">
                     <div className="result-card__head">
                       <span className="result-num">{idx + 1}</span>
-                      <h4>{item.formats[0] === 'resize' || item.formats[0] === 'trim' ? getFormattedFileName(item.targetBaseName, item.formats[0], item) : `${item.targetBaseName}.png`}</h4>
+                      <h4>{item.formats[0] === 'resize' || item.formats[0] === 'trim' || item.formats[0] === 'inuvet' ? getFormattedFileName(item.targetBaseName, item.formats[0], item) : `${item.targetBaseName}.png`}</h4>
                     </div>
 
                     <div
@@ -1240,13 +1358,13 @@
                         <div key={fmt} className="crop-item">
                           <div
                             className={`crop-frame crop-frame--${fmt}${fmt === '1x1kreis' ? ' crop-frame--circle' : ''}`}
-                            style={{ '--crop-ratio': (fmt === 'resize' || fmt === 'trim') && item.outWidth ? item.outWidth / item.outHeight : FORMAT_CONFIG[fmt].ratio }}
+                            style={{ '--crop-ratio': (fmt === 'resize' || fmt === 'trim' || fmt === 'inuvet') && item.outWidth ? item.outWidth / item.outHeight : FORMAT_CONFIG[fmt].ratio }}
                           >
                             <img src={item.crops[fmt]} alt={`${item.targetBaseName} ${fmt}`} />
                           </div>
                           <div className="crop-item__foot">
                             <span className="status-badge">
-                              {fmt === 'resize' || fmt === 'trim'
+                              {fmt === 'resize' || fmt === 'trim' || fmt === 'inuvet'
                                 ? `${item.outWidth} × ${item.outHeight} px`
                                 : fmt === '1x1kreis' && item.circleSize
                                   ? `1:1 Kreis · ${item.circleSize === 600 ? '600 px' : '1080 × 1080'}`
@@ -1285,7 +1403,9 @@
                     ? resizeMode === 'trim'
                       ? 'Beim Beschneiden bleibt der Originalname und wird um _crop ergänzt.'
                       : 'Beim Skalieren bleibt der Originalname und wird um _small ergänzt. Die Höhe folgt dem Seitenverhältnis.'
-                    : 'Dateinamen enden auf _9x16, _4x5 oder _1x1.'}
+                    : mode === 'inuvet'
+                      ? 'Der Rand ist auf allen Seiten gleich, das Bild bleibt quadratisch. Der Dateiname wird um _inuvet ergänzt.'
+                      : 'Dateinamen enden auf _9x16, _4x5 oder _1x1.'}
               </span>
             </div>
           </footer>
