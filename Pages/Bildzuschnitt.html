@@ -432,8 +432,8 @@
       { id: 'inuvet', label: 'Inuvet', hint: 'Produktbilder beschneiden' },
     ];
 
-    // Equal margin on every side. The sketch line was uneven, so the inset is the largest gap and the red guide stays outside the square.
-    const INUVET_MARGIN = 108 / 1024;
+    // Equal margin on every side. Output stays a centered square.
+    const INUVET_MARGIN = 0.07;
 
     const FORMAT_CONFIG = {
       '9x16': { ratio: 9 / 16, label: '9:16' },
