@@ -112,6 +112,12 @@
     .drop-zone__icon .material-icons-outlined { font-size: var(--icon-lg); }
     .drop-zone h2 { font-size: var(--text-h3); text-align: center; }
     .drop-zone .meta { text-align: center; }
+    .crop-error {
+      margin: 0;
+      padding: var(--space-2) var(--space-3);
+      background: var(--planet-neutral);
+      border-radius: var(--radius-card);
+    }
 
     .crop-panel {
       border: 1px solid var(--planet-tint);
@@ -368,12 +374,14 @@
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
-    .crop-frame img {
+    .crop-frame img,
+    .crop-frame video {
       display: block;
       width: 100%;
       height: 100%;
       object-fit: contain;
     }
+    .crop-frame video { background: var(--planet-black); }
     .crop-item__foot {
       display: flex;
       align-items: center;
@@ -419,6 +427,195 @@
 <body>
   <div id="root"></div>
 
+  <script>
+    (function () {
+      var MAX_CROP_WIDTH = 1080;
+      var progressSink = { fn: function () {} };
+      var ffmpegPromise = null;
+
+      function nearestEven(value) {
+        return Math.round(value / 2) * 2;
+      }
+
+      function videoCropPlan(srcW, srcH, ratio, maxWidth) {
+        var limit = maxWidth || MAX_CROP_WIDTH;
+        var srcRatio = srcW / srcH;
+        var cropW;
+        var cropH;
+        var x;
+        var y;
+        if (srcRatio > ratio) {
+          cropH = srcH;
+          cropW = srcH * ratio;
+          x = (srcW - cropW) / 2;
+          y = 0;
+        } else {
+          cropW = srcW;
+          cropH = srcW / ratio;
+          x = 0;
+          y = (srcH - cropH) / 2;
+        }
+
+        var cw = Math.max(2, nearestEven(cropW));
+        var ch = Math.max(2, nearestEven(cropH));
+        if (cw > srcW) cw = Math.floor(srcW / 2) * 2;
+        if (ch > srcH) ch = Math.floor(srcH / 2) * 2;
+        var cx = nearestEven(x + (cropW - cw) / 2);
+        var cy = nearestEven(y + (cropH - ch) / 2);
+        if (cx < 0) cx = 0;
+        if (cy < 0) cy = 0;
+        if (cx % 2) cx -= 1;
+        if (cy % 2) cy -= 1;
+        if (cx + cw > srcW) cx = Math.floor((srcW - cw) / 2) * 2;
+        if (cy + ch > srcH) cy = Math.floor((srcH - ch) / 2) * 2;
+        if (cw < 2 || ch < 2 || cx < 0 || cy < 0 || cx + cw > srcW || cy + ch > srcH) {
+          throw new Error('Video ist zu klein für diesen Zuschnitt');
+        }
+
+        var outW = cw;
+        var outH = ch;
+        if (cw > limit) {
+          outW = Math.floor(limit / 2) * 2;
+          outH = Math.max(2, nearestEven(ch * (outW / cw)));
+        }
+
+        var filter = 'crop=' + cw + ':' + ch + ':' + cx + ':' + cy;
+        if (outW !== cw || outH !== ch) filter += ',scale=' + outW + ':' + outH + ':flags=lanczos';
+        filter += ',setsar=1';
+        return { cw: cw, ch: ch, cx: cx, cy: cy, outW: outW, outH: outH, filter: filter };
+      }
+
+      function probeVideo(file) {
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var video = document.createElement('video');
+          video.preload = 'metadata';
+          video.onloadedmetadata = function () {
+            var w = video.videoWidth;
+            var h = video.videoHeight;
+            URL.revokeObjectURL(url);
+            resolve({ w: w, h: h });
+          };
+          video.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error('Video nicht lesbar'));
+          };
+          video.src = url;
+        });
+      }
+
+      function asMessage(err) {
+        if (!err) return 'Video konnte nicht zugeschnitten werden';
+        if (typeof err === 'string') return err;
+        if (typeof err.message === 'string' && err.message) return err.message;
+        return 'Video konnte nicht zugeschnitten werden';
+      }
+
+      function loadFfmpeg() {
+        if (!ffmpegPromise) {
+          ffmpegPromise = (async function () {
+            var ffmpegMod = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+            var utilMod = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js');
+            var ffmpeg = new ffmpegMod.FFmpeg();
+            var logs = [];
+            ffmpeg.on('log', function (payload) {
+              if (payload && payload.message) {
+                logs.push(payload.message);
+                if (logs.length > 40) logs.shift();
+              }
+            });
+            ffmpeg.on('progress', function (payload) {
+              var progress = payload && typeof payload.progress === 'number' ? payload.progress : 0;
+              progressSink.fn(progress);
+            });
+            var base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
+            await ffmpeg.load({
+              coreURL: await utilMod.toBlobURL(base + '/ffmpeg-core.js', 'text/javascript'),
+              wasmURL: await utilMod.toBlobURL(base + '/ffmpeg-core.wasm', 'application/wasm'),
+            });
+            return { ffmpeg: ffmpeg, util: utilMod, logs: logs };
+          })().catch(function (err) {
+            ffmpegPromise = null;
+            throw err;
+          });
+        }
+        return ffmpegPromise;
+      }
+
+      function encodeArgs(input, filter, output, audio) {
+        var args = ['-i', input, '-vf', filter, '-map', '0:v:0'];
+        if (audio !== 'none') args.push('-map', '0:a:0?');
+        args.push('-threads', '1', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-pix_fmt', 'yuv420p');
+        if (audio === 'copy') args.push('-c:a', 'copy');
+        if (audio === 'aac') args.push('-c:a', 'aac', '-b:a', '160k');
+        if (audio === 'none') args.push('-an');
+        args.push('-movflags', '+faststart', output);
+        return args;
+      }
+
+      async function safeDelete(ffmpeg, path) {
+        try { await ffmpeg.deleteFile(path); } catch (err) { /* Datei fehlt */ }
+      }
+
+      async function cropMp4(file, jobs, hooks) {
+        hooks = hooks || {};
+        if (hooks.onStatus) hooks.onStatus('Video-Werkzeug wird geladen…');
+        var loaded = await Promise.all([loadFfmpeg(), probeVideo(file)]);
+        var api = loaded[0];
+        var size = loaded[1];
+        if (!size.w || !size.h) throw new Error('Video nicht lesbar');
+
+        var input = 'in.mp4';
+        var output = 'out.mp4';
+        await api.ffmpeg.writeFile(input, await api.util.fetchFile(file));
+        var blobs = {};
+        try {
+          for (var i = 0; i < jobs.length; i++) {
+            var job = jobs[i];
+            var plan = videoCropPlan(size.w, size.h, job.ratio, MAX_CROP_WIDTH);
+            var lastPct = -1;
+            var jobLabel = job.label;
+            progressSink.fn = function (progress) {
+              var pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
+              if (pct === lastPct) return;
+              lastPct = pct;
+              if (hooks.onProgress) hooks.onProgress(jobLabel, pct / 100);
+            };
+            if (hooks.onProgress) hooks.onProgress(jobLabel, 0);
+            var code = 1;
+            var attempts = ['copy', 'aac', 'none'];
+            for (var attempt = 0; attempt < attempts.length; attempt++) {
+              api.logs.length = 0;
+              await safeDelete(api.ffmpeg, output);
+              try {
+                code = await api.ffmpeg.exec(encodeArgs(input, plan.filter, output, attempts[attempt]));
+              } catch (err) {
+                api.logs.push(asMessage(err));
+                code = 1;
+              }
+              if (code === 0) break;
+              if (/unknown encoder|encoder not found/i.test(api.logs.join('\n'))) break;
+            }
+            if (code !== 0) {
+              var tail = api.logs.slice(-2).join(' ').trim();
+              throw new Error(tail || 'Video-Zuschnitt fehlgeschlagen');
+            }
+            var data = await api.ffmpeg.readFile(output);
+            var bytes = new Uint8Array(data);
+            blobs[job.id] = new Blob([bytes], { type: 'video/mp4' });
+            await safeDelete(api.ffmpeg, output);
+          }
+        } finally {
+          progressSink.fn = function () {};
+          await safeDelete(api.ffmpeg, input);
+        }
+        return blobs;
+      }
+
+      window.PlanetCropVideo = { cropMp4: cropMp4, videoCropPlan: videoCropPlan };
+    })();
+  </script>
+
   <script type="text/babel">
     const { useState, useRef, useEffect } = React;
 
@@ -426,7 +623,7 @@
     const FORMATS = CROP_FORMATS;
 
     const MODES = [
-      { id: 'crop', label: 'Zuschnitt', hint: '9:16, 4:5 und 1:1' },
+      { id: 'crop', label: 'Zuschnitt', hint: '9:16, 4:5 und 1:1 · auch MP4' },
       { id: 'circle', label: 'Kreisschneider', hint: 'Portrait mit transparenten Ecken' },
       { id: 'resize', label: 'Verkleinern', hint: 'Skalieren oder beschneiden' },
       { id: 'inuvet', label: 'inuvet', hint: 'Produktbilder beschneiden' },
@@ -498,6 +695,18 @@
       const match = String(name || '').match(/\.([^.]+)$/);
       if (match) return match[1];
       return mime === 'image/jpeg' ? 'jpg' : 'png';
+    };
+
+    const isJpegFile = (file) => file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name);
+    const isPngFile = (file) => file.type === 'image/png' || /\.png$/i.test(file.name);
+    const isImageFile = (file) => isJpegFile(file) || isPngFile(file);
+    const isMp4File = (file) => file.type === 'video/mp4' || /\.mp4$/i.test(file.name);
+
+    const releaseCropItem = (item) => {
+      if (!item?.crops) return;
+      Object.values(item.crops).forEach((url) => {
+        if (typeof url === 'string' && url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
     };
 
     const inuvetPixelCrop = (width, height) => {
@@ -746,8 +955,11 @@
       const [circleEditIndex, setCircleEditIndex] = useState(0);
       const [circleExportSize, setCircleExportSize] = useState(600);
       const [previewUrls, setPreviewUrls] = useState([]);
+      const [error, setError] = useState('');
+      const [jobLabel, setJobLabel] = useState('');
       const fileInputRef = useRef(null);
       const resultsRef = useRef(null);
+      const resultItemsRef = useRef([]);
 
       const activeFormats = CROP_FORMATS.filter((f) => selectedFormats[f]);
       const parsedWidth = parseInt(targetWidth, 10);
@@ -787,9 +999,27 @@
         return () => { cancelled = true; };
       }, [previewUrls]);
 
+      const replaceResults = (items) => {
+        resultItemsRef.current.forEach(releaseCropItem);
+        resultItemsRef.current = items;
+        setCroppedImages(items);
+      };
+
       const selectMode = (next) => {
         setMode(next);
-        setCroppedImages([]);
+        replaceResults([]);
+        setJobLabel('');
+        if (next !== 'crop') {
+          const keep = selectedFiles.map((file) => isImageFile(file));
+          if (keep.some((ok) => !ok)) {
+            setSelectedFiles(selectedFiles.filter((_, index) => keep[index]));
+            setCircleFrames(circleFrames.filter((_, index) => keep[index]));
+            setCircleEditIndex(0);
+            setError('MP4 gibt es nur beim Zuschnitt. Die Videos wurden aus der Liste genommen.');
+            return;
+          }
+        }
+        setError('');
       };
 
       const plannedSize = (size) => {
@@ -809,14 +1039,23 @@
           return `${stem}_${suffix}.${ext}`;
         }
         if (format === '1x1kreis' && item?.circleSize) return `${base}_${format}_${item.circleSize}.png`;
-        return `${base}_${format}.png`;
+        return `${base}_${format}.${item?.outExt || 'png'}`;
       };
 
       const addFiles = (files) => {
-        const validFiles = Array.from(files).filter(
-          (file) => file.type === 'image/jpeg' || file.type === 'image/png'
-        );
-        if (!validFiles.length) return;
+        const list = Array.from(files || []);
+        const validFiles = list.filter((file) => (
+          mode === 'crop' ? isImageFile(file) || isMp4File(file) : isImageFile(file)
+        ));
+        if (!validFiles.length) {
+          setError(mode === 'crop' ? 'Nur JPG, PNG oder MP4.' : 'Nur JPG und PNG.');
+          return;
+        }
+        setError(validFiles.length < list.length
+          ? (mode === 'crop'
+            ? 'Einige Dateien wurden übersprungen. Erlaubt sind JPG, PNG und MP4.'
+            : 'Einige Dateien wurden übersprungen. Erlaubt sind JPG und PNG.')
+          : '');
         setSelectedFiles((prev) => [...prev, ...validFiles]);
         setCircleFrames((prev) => [...prev, ...validFiles.map(() => defaultCircleFrame())]);
       };
@@ -922,11 +1161,65 @@
         if (mode === 'resize' && !resizeReady) return;
 
         setIsLoading(true);
-        setCroppedImages([]);
+        setError('');
+        setJobLabel('');
+        replaceResults([]);
         const processed = [];
+        const prefixFor = (index) => (selectedFiles.length > 1 ? `${index + 1}/${selectedFiles.length} · ` : '');
 
+        try {
         for (let i = 0; i < selectedFiles.length; i++) {
           const file = selectedFiles[i];
+
+          if (mode === 'crop' && isMp4File(file)) {
+            const crops = {};
+            const cropBlobs = {};
+            try {
+              const prefix = prefixFor(i);
+              const blobs = await window.PlanetCropVideo.cropMp4(
+                file,
+                formatsToProcess.map((fmt) => ({
+                  id: fmt,
+                  ratio: FORMAT_CONFIG[fmt].ratio,
+                  label: FORMAT_CONFIG[fmt].label,
+                })),
+                {
+                  onStatus: (text) => setJobLabel(`${prefix}${text}`),
+                  onProgress: (label, progress) => {
+                    const pct = Math.max(0, Math.min(100, Math.round((Number(progress) || 0) * 100)));
+                    setJobLabel(`${prefix}${label} · ${pct} %`);
+                  },
+                },
+              );
+              formatsToProcess.forEach((fmt) => {
+                const blob = blobs[fmt];
+                if (!blob) return;
+                cropBlobs[fmt] = blob;
+                crops[fmt] = URL.createObjectURL(blob);
+              });
+              processed.push({
+                targetBaseName: baseNameFor(file, i),
+                originalName: file.name,
+                formats: formatsToProcess,
+                crops,
+                cropBlobs,
+                circleSize: null,
+                outWidth: null,
+                outHeight: null,
+                outExt: 'mp4',
+                nameSuffix: null,
+              });
+            } catch (e) {
+              console.error(e);
+              Object.values(crops).forEach((url) => {
+                if (typeof url === 'string' && url.startsWith('blob:')) URL.revokeObjectURL(url);
+              });
+              const message = e && e.message ? e.message : 'Video konnte nicht zugeschnitten werden';
+              setError(`${file.name}: ${message}`);
+            }
+            continue;
+          }
+
           let imageUrl = null;
 
           try {
@@ -994,8 +1287,11 @@
           }
         }
 
-        setCroppedImages(processed);
-        setIsLoading(false);
+        replaceResults(processed);
+        } finally {
+          setJobLabel('');
+          setIsLoading(false);
+        }
       };
 
       const downloadImage = (dataUrl, fileName) => {
@@ -1010,9 +1306,10 @@
         croppedImages.forEach((item) => {
           item.formats.forEach((fmt) => {
             const dataUrl = item.crops[fmt];
-            if (dataUrl) {
-              zip.file(getFormattedFileName(item.targetBaseName, fmt, item), dataUrl.split(',')[1], { base64: true });
-            }
+            if (!dataUrl) return;
+            const name = getFormattedFileName(item.targetBaseName, fmt, item);
+            if (item.cropBlobs && item.cropBlobs[fmt]) zip.file(name, item.cropBlobs[fmt]);
+            else zip.file(name, dataUrl.split(',')[1], { base64: true });
           });
         });
         const content = await zip.generateAsync({ type: 'blob' });
@@ -1061,7 +1358,7 @@
               <input
                 type="file"
                 multiple
-                accept="image/jpeg,image/png"
+                accept={mode === 'crop' ? 'image/jpeg,image/png,video/mp4,.mp4' : 'image/jpeg,image/png'}
                 onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }}
                 className="visually-hidden"
                 ref={fileInputRef}
@@ -1069,14 +1366,23 @@
               <div className="drop-zone__icon">
                 <span className="material-icons-outlined">upload_file</span>
               </div>
-              <h2>{isDragging ? 'Bilder jetzt loslassen' : 'Bilder hierher ziehen'}</h2>
+              <h2>{isDragging
+                ? (mode === 'crop' ? 'Dateien jetzt loslassen' : 'Bilder jetzt loslassen')
+                : (mode === 'crop' ? 'Bilder oder MP4 hierher ziehen' : 'Bilder hierher ziehen')}</h2>
+              {mode === 'crop' && <p className="meta">JPG, PNG oder MP4</p>}
             </div>
 
             {selectedFiles.length > 0 && (
               <section className="crop-panel">
                 <div className="crop-panel__head">
-                  <h3>{selectedFiles.length} {selectedFiles.length === 1 ? 'Bild' : 'Bilder'} ausgewählt</h3>
-                  <button type="button" className="btn btn--ghost" onClick={() => { setSelectedFiles([]); setCircleFrames([]); setCircleEditIndex(0); }}>
+                  <h3>{(() => {
+                    const videos = selectedFiles.filter(isMp4File).length;
+                    const images = selectedFiles.length - videos;
+                    if (videos && images) return `${selectedFiles.length} Dateien ausgewählt`;
+                    if (videos) return `${videos} ${videos === 1 ? 'Video' : 'Videos'} ausgewählt`;
+                    return `${selectedFiles.length} ${selectedFiles.length === 1 ? 'Bild' : 'Bilder'} ausgewählt`;
+                  })()}</h3>
+                  <button type="button" className="btn btn--ghost" onClick={() => { setSelectedFiles([]); setCircleFrames([]); setCircleEditIndex(0); setError(''); }}>
                     Liste leeren
                   </button>
                 </div>
@@ -1109,6 +1415,9 @@
                         </label>
                       ))}
                     </div>
+                    {selectedFiles.some(isMp4File) && (
+                      <p className="meta">MP4 wird mittig beschnitten, auf höchstens 1080 px Breite skaliert, und der Ton bleibt erhalten. Der erste Lauf lädt das Werkzeug einmalig.</p>
+                    )}
                   </div>
                 )}
 
@@ -1315,6 +1624,8 @@
                 </div>
                 )}
 
+                {error && <p className="crop-error" role="alert">{error}</p>}
+
                 <button
                   type="button"
                   className="btn btn--block"
@@ -1322,7 +1633,7 @@
                   disabled={isLoading || (mode === 'crop' && activeFormats.length === 0) || (mode === 'resize' && !resizeReady)}
                 >
                   {isLoading
-                    ? 'Verarbeitung läuft…'
+                    ? (jobLabel || 'Verarbeitung läuft…')
                     : mode === 'circle'
                       ? 'Kreis exportieren'
                       : mode === 'resize' && resizeMode === 'trim'
@@ -1331,7 +1642,9 @@
                           ? 'Jetzt verkleinern'
                           : mode === 'inuvet'
                             ? 'Produktbilder beschneiden'
-                            : 'Jetzt verlustfrei zuschneiden'}
+                            : selectedFiles.some(isMp4File)
+                              ? 'Jetzt zuschneiden'
+                              : 'Jetzt verlustfrei zuschneiden'}
                 </button>
               </section>
             )}
@@ -1340,14 +1653,18 @@
               <section className="flow">
                 <div className="results-head" ref={resultsRef}>
                   <h2>Deine Ergebnisse</h2>
-                  <p>{mode === 'resize' || mode === 'inuvet' ? 'JPEG bleibt JPEG, PNG bleibt PNG.' : 'Alle Dateien werden als PNG gespeichert.'}</p>
+                  <p>{mode === 'resize' || mode === 'inuvet'
+                    ? 'JPEG bleibt JPEG, PNG bleibt PNG.'
+                    : mode === 'crop'
+                      ? 'Bilder werden als PNG gespeichert, Videos als MP4.'
+                      : 'Alle Dateien werden als PNG gespeichert.'}</p>
                 </div>
 
                 {croppedImages.map((item, idx) => (
                   <article key={item.targetBaseName} className="result-card">
                     <div className="result-card__head">
                       <span className="result-num">{idx + 1}</span>
-                      <h4>{item.formats[0] === 'resize' || item.formats[0] === 'trim' || item.formats[0] === 'inuvet' ? getFormattedFileName(item.targetBaseName, item.formats[0], item) : `${item.targetBaseName}.png`}</h4>
+                      <h4>{item.formats[0] === 'resize' || item.formats[0] === 'trim' || item.formats[0] === 'inuvet' ? getFormattedFileName(item.targetBaseName, item.formats[0], item) : `${item.targetBaseName}.${item.outExt || 'png'}`}</h4>
                     </div>
 
                     <div
@@ -1360,7 +1677,17 @@
                             className={`crop-frame crop-frame--${fmt}${fmt === '1x1kreis' ? ' crop-frame--circle' : ''}`}
                             style={{ '--crop-ratio': (fmt === 'resize' || fmt === 'trim' || fmt === 'inuvet') && item.outWidth ? item.outWidth / item.outHeight : FORMAT_CONFIG[fmt].ratio }}
                           >
-                            <img src={item.crops[fmt]} alt={`${item.targetBaseName} ${fmt}`} />
+                            {item.outExt === 'mp4' ? (
+                              <video
+                                src={item.crops[fmt]}
+                                controls
+                                playsInline
+                                preload="metadata"
+                                aria-label={`${item.targetBaseName} ${FORMAT_CONFIG[fmt].label}`}
+                              />
+                            ) : (
+                              <img src={item.crops[fmt]} alt={`${item.targetBaseName} ${fmt}`} />
+                            )}
                           </div>
                           <div className="crop-item__foot">
                             <span className="status-badge">
@@ -1386,7 +1713,7 @@
 
                 <div className="zip-action">
                   <button type="button" className="btn btn--highlight" onClick={downloadAllImages}>
-                    Alle Bilder als ZIP herunterladen
+                    {croppedImages.some((item) => item.outExt === 'mp4') ? 'Alle Dateien als ZIP herunterladen' : 'Alle Bilder als ZIP herunterladen'}
                     <span className="material-icons-outlined">download</span>
                   </button>
                 </div>
@@ -1405,7 +1732,7 @@
                       : 'Beim Skalieren bleibt der Originalname und wird um _small ergänzt. Die Höhe folgt dem Seitenverhältnis.'
                     : mode === 'inuvet'
                       ? 'Der Rand ist auf allen Seiten gleich, das Bild bleibt quadratisch. Der Dateiname wird um _inuvet ergänzt.'
-                      : 'Dateinamen enden auf _9x16, _4x5 oder _1x1.'}
+                      : 'Bilder enden auf _9x16, _4x5 oder _1x1 als PNG. MP4 bleibt MP4, mittig beschnitten und höchstens 1080 px breit.'}
               </span>
             </div>
           </footer>
