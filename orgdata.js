@@ -9,14 +9,14 @@ var ORG_DATA =
   "children": [
     {
       "id": "inuvet",
-      "name": "Inuvet",
+      "name": "inuvet",
       "short": "IN",
       "type": "company",
       "description": "Inhalte folgen.",
       "children": [
         {
           "id": "inuvet-de",
-          "name": "Inuvet DE",
+          "name": "inuvet DE",
           "short": "DE",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1265,7 +1265,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-at",
-          "name": "Inuvet AT",
+          "name": "inuvet AT",
           "short": "AT",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1351,7 +1351,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-ch",
-          "name": "Inuvet CH",
+          "name": "inuvet CH",
           "short": "CH",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1427,7 +1427,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-fr",
-          "name": "Inuvet FR/LUX",
+          "name": "inuvet FR/LUX",
           "short": "FR",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1503,7 +1503,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-it",
-          "name": "Inuvet IT",
+          "name": "inuvet IT",
           "short": "IT",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1546,7 +1546,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-es",
-          "name": "Inuvet ES",
+          "name": "inuvet ES",
           "short": "ES",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1598,7 +1598,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-be",
-          "name": "Inuvet BE",
+          "name": "inuvet BE",
           "short": "BE",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1633,7 +1633,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-jp",
-          "name": "Inuvet JP",
+          "name": "inuvet JP",
           "short": "JP",
           "type": "company",
           "description": "Inhalte folgen.",
@@ -1668,7 +1668,7 @@ var ORG_DATA =
         },
         {
           "id": "inuvet-tw",
-          "name": "Inuvet TW",
+          "name": "inuvet TW",
           "short": "TW",
           "type": "company",
           "description": "Inhalte folgen.",

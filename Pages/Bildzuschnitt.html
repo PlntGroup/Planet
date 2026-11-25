@@ -429,7 +429,7 @@
       { id: 'crop', label: 'Zuschnitt', hint: '9:16, 4:5 und 1:1' },
       { id: 'circle', label: 'Kreisschneider', hint: 'Portrait mit transparenten Ecken' },
       { id: 'resize', label: 'Verkleinern', hint: 'Skalieren oder beschneiden' },
-      { id: 'inuvet', label: 'Inuvet', hint: 'Produktbilder beschneiden' },
+      { id: 'inuvet', label: 'inuvet', hint: 'Produktbilder beschneiden' },
     ];
 
     // Equal margin on every side. Output stays a centered square.
@@ -1028,7 +1028,7 @@
           <section className="hero">
             <div className="container flow">
               <h1>Image <em>Crop</em></h1>
-              <p className="sub">Zuschnitt, Kreisschneider, Verkleinern und Inuvet-Produktbilder.</p>
+              <p className="sub">Zuschnitt, Kreisschneider, Verkleinern und inuvet-Produktbilder.</p>
             </div>
           </section>
 
@@ -1280,7 +1280,7 @@
                 {mode === 'inuvet' && previewUrls[circleEditAt] && (
                   <div className="circle-editor">
                     <div className="circle-editor__head">
-                      <h3>Inuvet Produktbilder beschneiden</h3>
+                      <h3>inuvet Produktbilder beschneiden</h3>
                     </div>
                     {selectedFiles.length > 1 && (
                       <div className="circle-files">

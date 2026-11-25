@@ -53,7 +53,7 @@ Dieses Repo enthält das Planet Design System sowie eine interaktive Organigramm
 | `team` | `#C8C8C8` (Hellgrau) | Teams |
 | `employee` | `#EFEFEF` (Sehr hell) | Mitarbeitende |
 
-**Sonderfall:** Operations (Inuvet DE) → Planet-Gelb `#D4FF00`
+**Sonderfall:** Operations (inuvet DE) → Planet-Gelb `#D4FF00`
 
 ---
 
@@ -71,16 +71,16 @@ Personio-Export `Personio_inuvet-gmbh_employees_*.csv`
 ### Struktur
 ```
 Planet GmbH (holding)
-└── Inuvet (company)
-    ├── Inuvet DE (company) ← Inuvet GmbH
-    ├── Inuvet AT           ← Inuvet GmbH (Österreich)
-    ├── Inuvet CH           ← Inuvet AG
-    ├── Inuvet FR/LUX       ← Inuvet SARL
-    ├── Inuvet IT           ← Planet Group IT S.r.l
-    ├── Inuvet ES           ← PLNT Group Ibérica S.L.
-    ├── Inuvet BE           ← PLNT Group BE B.V.
-    ├── Inuvet JP           ← Planet Group Japan G.K.
-    └── Inuvet TW           ← Inuvet Taiwan
+└── inuvet (company)
+    ├── inuvet DE (company) ← Inuvet GmbH
+    ├── inuvet AT           ← Inuvet GmbH (Österreich)
+    ├── inuvet CH           ← Inuvet AG
+    ├── inuvet FR/LUX       ← Inuvet SARL
+    ├── inuvet IT           ← Planet Group IT S.r.l
+    ├── inuvet ES           ← PLNT Group Ibérica S.L.
+    ├── inuvet BE           ← PLNT Group BE B.V.
+    ├── inuvet JP           ← Planet Group Japan G.K.
+    └── inuvet TW           ← inuvet Taiwan
 ├── EQX                     ← EQX AG
 ├── Byox                    ← Byox Healthcare GmbH
 ├── Planimol                ← Planimol GmbH
@@ -255,7 +255,7 @@ Cover (blau) · Artikel (H1/Lead/H2/H3) · Programm/Agenda · Bildseite · State
 ---
 
 ## Bekannte Punkte / Offene Aufgaben
-- Franca Caspari (Inuvet DE Marketing) arbeitet funktional für EQX — evtl. verschieben
-- Evelin Bauer steht unter Inuvet AT (laut Personio), ist aber HR für mehrere Einheiten
+- Franca Caspari (inuvet DE Marketing) arbeitet funktional für EQX — evtl. verschieben
+- Evelin Bauer steht unter inuvet AT (laut Personio), ist aber HR für mehrere Einheiten
 - `description`-Felder in `orgdata.js` sind noch leer („Inhalte folgen.")
 - GitHub Repo ggf. auf **Private** stellen (orgdata.js enthält echte Mitarbeiternamen)
