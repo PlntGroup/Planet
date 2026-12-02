@@ -824,6 +824,11 @@ try {
     padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
     pointer-events: none;
   }
+  /* Startseite: Footer steht im Fluss unter der Weiche statt im Planet-Band */
+  .planet-legal--flow {
+    position: static;
+    margin-top: var(--space-10);
+  }
   .planet-legal__grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -2990,6 +2995,14 @@ try {
       </a>
     </div>
   </div>
+  <footer class="planet-legal planet-legal--flow reveal">
+    <nav class="container planet-legal__grid" aria-label="Legal">
+      <span class="planet-legal__item planet-legal__item--copy">© 2026 PLNT Group</span>
+      <a class="planet-legal__item planet-legal__item--impressum" href="impressum.html"><span class="de">Impressum</span><span class="en">Imprint</span></a>
+      <a class="planet-legal__item planet-legal__item--privacy" href="datenschutz.html"><span class="de">Datenschutz</span><span class="en">Privacy</span></a>
+      <a class="planet-legal__item planet-legal__item--mail" href="mailto:hello@plnt.group">hello@plnt.group</a>
+    </nav>
+  </footer>
 </section>
 <script>
 function toggleLang() {

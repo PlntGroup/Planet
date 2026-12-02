@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<script>
+try {
+  if (localStorage.getItem('planet-lang') === 'en') {
+    document.documentElement.classList.add('lang-en');
+    document.documentElement.lang = 'en';
+  }
+} catch (e) {}
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, follow">
+<title>Planet — Datenschutz</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="https://use.typekit.net/phj5hyp.css?v=2026-05-25">
+<link rel="stylesheet" href="planet.css">
+<style>
+  /* Rechtliche Seiten (Impressum, Datenschutz) — gleiche Regeln in beiden Dateien */
+  html, body { background: var(--planet-white); color: var(--planet-black); }
+  .de-block, .en-block { display: block; }
+  .en-block { display: none; }
+  html.lang-en .de-block { display: none; }
+  html.lang-en .en-block { display: block; }
+  .en { display: none; }
+  html.lang-en .de { display: none; }
+  html.lang-en .en { display: inline; }
+
+  .legal-nav { border-bottom: 1px solid var(--planet-tint); }
+  .legal-nav .nav-inner { min-height: var(--nav-height); }
+  .legal-lang {
+    font-family: var(--planet-font);
+    font-weight: var(--weight-display);
+    font-size: var(--text-meta);
+    height: 40px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--planet-black);
+    background: transparent;
+    color: var(--planet-black);
+    cursor: pointer;
+  }
+  .legal-lang:hover { background: var(--planet-black); color: var(--planet-white); }
+
+  .legal { padding: var(--space-10) 0 var(--space-16); }
+  .legal__body { max-width: 820px; }
+  .legal h1 { font-size: var(--text-h2); line-height: 1; margin: 0 0 var(--space-8); }
+  .legal h2 { font-size: var(--text-h4); line-height: 1.15; margin: var(--space-8) 0 var(--space-2); }
+  .legal h3 { font-size: var(--text-body); margin: var(--space-4) 0 var(--space-1); }
+  .legal p, .legal li { font-size: var(--text-body); line-height: 1.45; margin: 0 0 var(--space-2); }
+  .legal ul { padding-left: 1.2em; margin: 0 0 var(--space-2); }
+  .legal a { color: var(--planet-primary); }
+  .legal__meta { font-size: var(--text-meta); opacity: 0.6; margin-top: var(--space-8); }
+  .legal .todo { background: var(--planet-secondary); padding: 0 4px; }
+
+  .legal-foot { border-top: 1px solid var(--planet-tint); padding: var(--space-3) 0; font-size: var(--text-meta); }
+  .legal-foot__grid { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+  .legal-foot a { color: inherit; text-decoration: none; opacity: 0.6; }
+  .legal-foot a:hover, .legal-foot a[aria-current="page"] { opacity: 1; }
+  .legal-foot span { opacity: 0.6; }
+</style>
+</head>
+<body>
+
+<nav class="legal-nav">
+  <div class="nav-inner">
+    <a class="logo" href="index.html">Planet</a>
+    <button class="legal-lang" onclick="toggleLang()"><span class="de">EN</span><span class="en">DE</span></button>
+  </div>
+</nav>
+
+<main class="legal">
+  <div class="container">
+    <div class="legal__body">
+
+      <div class="de-block">
+        <h1>Datenschutz</h1>
+
+        <h2>1. Verantwortlicher</h2>
+        <p>PLNT Group GmbH<br>Berner Weg 17<br>79539 Lörrach<br>E-Mail: <a href="mailto:hello@plnt.group">hello@plnt.group</a></p>
+
+        <h2>2. Hosting und Server-Logfiles</h2>
+        <p>Diese Website wird auf einem Webspace von IP Projects gehostet. Eine Vorschau derselben Seiten stellt zusätzlich GitHub Pages bereit (GitHub, Inc.). Beim Aufruf erfasst der jeweilige Server automatisch technische Daten, die dein Browser übermittelt: IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, Referrer-URL, Browser und Betriebssystem.</p>
+        <p>Diese Daten brauchen wir, um die Website sicher und stabil auszuliefern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Die Logfiles werden nur so lange gespeichert, wie es dafür nötig ist, und danach gelöscht.</p>
+
+        <h2>3. Schriftarten und Symbole</h2>
+        <p>Für Schrift und Symbole laden wir Dateien von externen Servern:</p>
+        <ul>
+          <li><strong>Adobe Fonts</strong> der Adobe Systems Software Ireland Limited, 4–6 Riverwalk, Citywest Business Campus, Dublin 24, Irland.</li>
+          <li><strong>Google Fonts</strong> (Material Symbols) der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.</li>
+        </ul>
+        <p>Dabei wird deine IP-Adresse an den jeweiligen Anbieter übertragen. Eine Übermittlung in die USA ist möglich; beide Anbieter sind nach dem EU-US Data Privacy Framework zertifiziert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO: Wir haben ein berechtigtes Interesse an einer einheitlichen, gut lesbaren Darstellung.</p>
+
+        <h2>4. Fragebogen</h2>
+        <p>Wenn du den Fragebogen ausfüllst, verarbeiten wir deine Antworten (Umsatz, Profitabilität, Zeithorizont, Beweggrund) sowie Name, Unternehmen, E-Mail-Adresse und, falls angegeben, Telefonnummer. Wir nutzen sie, um deine Anfrage zu prüfen und dich zu kontaktieren.</p>
+        <p>Der Versand läuft über den Dienst FormSubmit (formsubmit.co), der die Angaben per E-Mail an uns weiterleitet.</p>
+        <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen) und Art. 6 Abs. 1 lit. f DSGVO (Bearbeitung von Anfragen). Wir löschen die Angaben, wenn die Anfrage abgeschlossen ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
+
+        <h2>5. Kontakt per E-Mail</h2>
+        <p>Schreibst du uns eine E-Mail, verarbeiten wir deine Angaben, um dein Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b bzw. lit. f DSGVO. Wir löschen die Daten, sobald sie dafür nicht mehr nötig sind und keine Aufbewahrungspflichten bestehen.</p>
+
+        <h2>6. Spracheinstellung im Browser</h2>
+        <p>Wir setzen keine Cookies und kein Tracking ein. Die gewählte Sprache (Deutsch oder Englisch) speichern wir im lokalen Speicher deines Browsers (<code>planet-lang</code>), damit sie auf allen Seiten gilt. Dieser Eintrag verlässt dein Gerät nicht. Er ist für die von dir gewünschte Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst ihn jederzeit in deinem Browser löschen.</p>
+
+        <h2>7. Deine Rechte</h2>
+        <p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Beruht eine Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO, kannst du ihr aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen. Eine E-Mail an <a href="mailto:hello@plnt.group">hello@plnt.group</a> genügt.</p>
+        <p>Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren. Für uns zuständig ist der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg.</p>
+
+        <p class="legal__meta">Stand: Dezember 2026</p>
+      </div>
+
+      <div class="en-block">
+        <h1>Privacy</h1>
+
+        <h2>1. Controller</h2>
+        <p>PLNT Group GmbH<br>Berner Weg 17<br>79539 Lörrach, Germany<br>Email: <a href="mailto:hello@plnt.group">hello@plnt.group</a></p>
+
+        <h2>2. Hosting and server log files</h2>
+        <p>This website is hosted on web space provided by IP Projects. A preview of the same pages is also served via GitHub Pages (GitHub, Inc.). When you visit, the server automatically records technical data sent by your browser: IP address, date and time, page requested, referrer URL, browser and operating system.</p>
+        <p>We need this data to deliver the website securely and reliably. The legal basis is Art. 6(1)(f) GDPR. Log files are kept only as long as necessary for this purpose and then deleted.</p>
+
+        <h2>3. Fonts and icons</h2>
+        <p>We load font and icon files from external servers:</p>
+        <ul>
+          <li><strong>Adobe Fonts</strong> by Adobe Systems Software Ireland Limited, 4–6 Riverwalk, Citywest Business Campus, Dublin 24, Ireland.</li>
+          <li><strong>Google Fonts</strong> (Material Symbols) by Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland.</li>
+        </ul>
+        <p>In doing so, your IP address is transmitted to the respective provider. A transfer to the USA is possible; both providers are certified under the EU-US Data Privacy Framework. The legal basis is Art. 6(1)(f) GDPR: we have a legitimate interest in a consistent, legible presentation.</p>
+
+        <h2>4. Questionnaire</h2>
+        <p>If you fill in the questionnaire, we process your answers (revenue, profitability, time horizon, motivation) as well as your name, company, email address and, if provided, phone number. We use them to review your enquiry and contact you.</p>
+        <p>Submissions are sent via the FormSubmit service (formsubmit.co), which forwards them to us by email.</p>
+        <p>The legal basis is Art. 6(1)(b) GDPR (pre-contractual measures) and Art. 6(1)(f) GDPR (handling enquiries). We delete the data once your enquiry has been dealt with and no statutory retention obligations apply.</p>
+
+        <h2>5. Contact by email</h2>
+        <p>If you email us, we process your details to handle your request. The legal basis is Art. 6(1)(b) or (f) GDPR. We delete the data once it is no longer needed and no retention obligations apply.</p>
+
+        <h2>6. Language setting in your browser</h2>
+        <p>We use no cookies and no tracking. Your chosen language (German or English) is stored in your browser's local storage (<code>planet-lang</code>) so that it applies across all pages. This entry never leaves your device. It is strictly necessary for the function you requested (Section 25(2) no. 2 TDDDG). You can delete it in your browser at any time.</p>
+
+        <h2>7. Your rights</h2>
+        <p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and objection (Art. 21). Where processing is based on Art. 6(1)(f) GDPR, you may object at any time on grounds relating to your particular situation. An email to <a href="mailto:hello@plnt.group">hello@plnt.group</a> is enough.</p>
+        <p>You may also lodge a complaint with a data protection supervisory authority. The authority responsible for us is the State Commissioner for Data Protection and Freedom of Information of Baden-Württemberg.</p>
+
+        <p class="legal__meta">Last updated: December 2026. The German version of this page is legally binding.</p>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+
+<footer class="legal-foot">
+  <div class="container legal-foot__grid">
+    <span>© 2026 PLNT Group</span>
+    <a href="impressum.html"><span class="de">Impressum</span><span class="en">Imprint</span></a>
+    <a href="datenschutz.html" aria-current="page"><span class="de">Datenschutz</span><span class="en">Privacy</span></a>
+    <a href="mailto:hello@plnt.group">hello@plnt.group</a>
+  </div>
+</footer>
+
+<script>
+function toggleLang() {
+  const en = !document.documentElement.classList.contains('lang-en');
+  document.documentElement.classList.toggle('lang-en', en);
+  document.documentElement.lang = en ? 'en' : 'de';
+  try { localStorage.setItem('planet-lang', en ? 'en' : 'de'); } catch (e) {}
+}
+</script>
+</body>
+</html>

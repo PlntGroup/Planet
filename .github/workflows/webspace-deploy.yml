@@ -19,6 +19,8 @@ on:
       - planet-website-wachstum.html
       - planet-website-nachfolge.html
       - planet.css
+      - impressum.html
+      - datenschutz.html
       - assets/**
       - .github/workflows/webspace-deploy.yml
   workflow_dispatch:
@@ -36,7 +38,7 @@ jobs:
       - name: Website-Dateien zusammenstellen
         run: |
           mkdir -p _site
-          cp index.html planet-website-wachstum.html planet-website-nachfolge.html planet.css _site/
+          cp index.html planet-website-wachstum.html planet-website-nachfolge.html impressum.html datenschutz.html planet.css _site/
           cp -R assets _site/assets
 
       - name: lftp installieren
@@ -59,14 +61,14 @@ jobs:
           set net:timeout 30
           cd "${FTP_DIR:-httpdocs}"
           lcd _site
-          mput index.html planet-website-wachstum.html planet-website-nachfolge.html planet.css
+          mput index.html planet-website-wachstum.html planet-website-nachfolge.html impressum.html datenschutz.html planet.css
           mirror --reverse --ignore-time --no-perms --verbose assets assets
           bye
           EOF
 
       - name: Live-Stand prüfen
         run: |
-          for f in index.html planet-website-wachstum.html planet-website-nachfolge.html planet.css; do
+          for f in index.html planet-website-wachstum.html planet-website-nachfolge.html impressum.html datenschutz.html planet.css; do
             curl -fsS "https://plnt.group/$f" -o "/tmp/$f"
             cmp -s "/tmp/$f" "$f" && echo "OK  $f" || { echo "ABWEICHUNG  $f"; exit 1; }
           done
