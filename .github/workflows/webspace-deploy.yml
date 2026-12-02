@@ -51,6 +51,7 @@ jobs:
         run: |
           test -n "$FTP_HOST" && test -n "$FTP_USER" && test -n "$LFTP_PASSWORD" || { echo "FTP-Secrets fehlen"; exit 1; }
           lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<EOF
+          set cmd:fail-exit true
           set ftp:ssl-force true
           set ftp:ssl-protect-data true
           set ssl:verify-certificate true
