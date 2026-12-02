@@ -27,8 +27,12 @@ Patterns that live in the product (and as live examples in `UX-Styleguide.html`)
 
 ## Website
 
-- `planet-website.html` — Startseite, nur die Weiche. Kein Hero, kein Outro. Zwei Türen: Wachstum → `planet-website-wachstum.html`, Nachfolge → `planet-website-nachfolge.html`.
-- `planet-website-wachstum.html` — Funnel für Gründer, die weiterbauen und den Rest abgeben. Dramaturgie Du → Leistung → Planet → Qualifikation. Fragebogen sendet immer `Weg: Wachstum` plus `Quelle: Wachstum-Seite`. `#hebel` und `#wege` sind eigene Blau-Bänder; `#stats` sitzt im Band von `#zahlen`. `#team` bleibt zwischen `#stats` und `#kriterien`.
+- Repo `PlntGroup/Planet` (öffentlich, Default-Branch `main`). GitHub Pages baut aus `main`, Pfad `/` — das ganze Repo, kein Build.
+- Live: <https://plntgroup.github.io/Planet/>. Keine eigene Domain (CNAME leer), `planet.group` ist noch nicht verbunden.
+- Statisches HTML, gemeinsames `planet.css`, viel Seiten-CSS zusätzlich in den HTML-Dateien. Schrift Neue Haas Grotesk (Typekit). Bilder unter `assets/`.
+- Zweisprachig über `span.de` / `span.en`; Sprache in `localStorage` unter `planet-lang`, gilt über alle drei Seiten.
+- `index.html` — Startseite, nur die Weiche. Kein Hero, kein Outro. Zwei Türen („hier lang“ / „this way“): Wachstum → `planet-website-wachstum.html`, Nachfolge → `planet-website-nachfolge.html`. `planet-website.html` gibt es nicht mehr.
+- `planet-website-wachstum.html` — Headline **Wachse weiter. Mit uns.** / **Keep building. With us.** Funnel für Gründer, die weiterbauen und den Rest abgeben. Dramaturgie Du → Leistung → Planet → Qualifikation. Fragebogen sendet immer `Weg: Wachstum` plus `Quelle: Wachstum-Seite`. `#hebel` und `#wege` sind eigene Blau-Bänder; `#stats` sitzt im Band von `#zahlen`. `#team` bleibt zwischen `#stats` und `#kriterien`.
 - `planet-website-nachfolge.html` — spezialisierte Nachfolge-Variante. Dieselbe Technik und dieselben Assets, Copy nur für Unternehmer, die ihr Unternehmen in gute Hände geben wollen.
 
 ## Arbeitsweise
@@ -36,9 +40,11 @@ Patterns that live in the product (and as live examples in `UX-Styleguide.html`)
 - **Keine Screenshots und keine Browser-Durchläufe zur Routine-Kontrolle.** Änderungen, die am Code eindeutig ablesbar sind, direkt umsetzen und in Worten beschreiben.
 - Nur wenn eine Ursache am Code wirklich nicht erkennbar ist (z. B. Umbruch-/Layout-Verhalten, das erst beim Rendern entsteht), im Browser nachmessen — **vorher kurz fragen**.
 - **Nach dem Push immer nach `main` mergen.** GitHub Pages baut aus `main`; ohne Merge landet nichts in der Vorschau. Nicht jedes Mal nachfragen.
-- Vorschau-URLs: [Start](https://planet-group.github.io/Planet/planet-website.html) · [Wachstum](https://planet-group.github.io/Planet/planet-website-wachstum.html) · [Nachfolge](https://planet-group.github.io/Planet/planet-website-nachfolge.html). Es gibt **keine** Seite unter `/Planet/` (404) — `/Planet/Pages/` ist der Signatur-Generator, nicht die Website.
+- **Website immer an beiden Orten aktualisieren:** Git (`main` → GitHub Pages) **und** Webspace plnt.group (Live-Domain). Das erledigt `.github/workflows/webspace-deploy.yml` bei jedem Push nach `main`. Hochgeladen werden nur `index.html`, die beiden `planet-website-*.html`, `planet.css` und `assets/`, und zwar ohne Löschen. Zugangsdaten liegen nur als Repo-Secrets (`FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_DIR`), nie im Repo, weil es öffentlich ist. Nach dem Push den Workflow-Lauf prüfen (`gh run list --workflow webspace-deploy.yml`).
+- Vorschau-URLs: [Start](https://plntgroup.github.io/Planet/) · [Wachstum](https://plntgroup.github.io/Planet/planet-website-wachstum.html) · [Nachfolge](https://plntgroup.github.io/Planet/planet-website-nachfolge.html). `/Planet/Pages/` ist u. a. der Signatur-Generator, nicht die Website.
+- Im selben Repo, aber nicht die Website: `UX-Styleguide.html`, `Pages/cockpit.html`, `Pages/Signatur.html`, `Pages/Bildzuschnitt.html`, Orgchart, Präsentations-, Report- und Tagungs-Styleguide.
 
-## Open todos (`planet-website.html`)
+## Open todos (Website)
 
 1. **E-Mail freigeben** für den Fragebogen-Versand — FormSubmit-Aktivierung für `torsten@plnt.group`. Torsten muss den Link in der ersten Mail bestätigen, sonst kommt kein Fragebogen an.
    - Danach die Adresse durch den **FormSubmit-Token** ersetzen (`formsubmit.co/ajax/<token>`), damit sie nicht im Quelltext steht.
@@ -48,7 +54,7 @@ Patterns that live in the product (and as live examples in `UX-Styleguide.html`)
 5. **Bewertungskriterien für die Triage** — Torsten sichtet die Fragebögen und lädt persönlich ein; die Fragebögen gehen an `torsten@plnt.group`. Offen ist nur noch, nach welchen Kriterien bewertet wird. Die Seite verspricht Antwort innerhalb von 2 Werktagen.
 6. **Warm-up prüfen** (Philips Punkt 5) — kurze Checkliste oder 1-Pager als Gegenleistung fürs Ausfüllen, z. B. „Bist du reif für einen Partner?“. Inhalt existiert noch nicht.
 
-## Fragebogen-Funnel (`planet-website.html`)
+## Fragebogen-Funnel (`planet-website-wachstum.html`, Nachfolge analog)
 
 - Haupt-CTA ist der Fragebogen, nicht mehr die Terminbuchung — es gibt bewusst **keinen** Self-Service-Kalender.
 - Vollbild-Overlay `#fragebogen`, gelb, auf Basis von `.principles-overlay`; öffnet über jeden Link mit `href="#fragebogen"`.

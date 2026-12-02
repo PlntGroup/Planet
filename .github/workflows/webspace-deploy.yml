@@ -1,0 +1,71 @@
+# Lädt die Planet-Website bei jedem Push nach main zusätzlich auf den Webspace von plnt.group.
+# GitHub Pages baut parallel aus main – beide Stände bleiben gleich.
+#
+# Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
+#   FTP_HOST      FTP-Server laut Plesk („FTP-Zugang“), z. B. web4.ipp-webspace.net
+#   FTP_USER      FTP-Benutzer
+#   FTP_PASSWORD  FTP-Passwort
+#   FTP_DIR       Zielordner auf dem Webspace, meist httpdocs
+#
+# Es wird nur hochgeladen und überschrieben, nie gelöscht.
+
+name: Webspace-Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - planet-website-wachstum.html
+      - planet-website-nachfolge.html
+      - planet.css
+      - assets/**
+      - .github/workflows/webspace-deploy.yml
+  workflow_dispatch:
+
+concurrency:
+  group: webspace-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Website-Dateien zusammenstellen
+        run: |
+          mkdir -p _site
+          cp index.html planet-website-wachstum.html planet-website-nachfolge.html planet.css _site/
+          cp -R assets _site/assets
+
+      - name: lftp installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Auf den Webspace laden (FTPS)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          test -n "$FTP_HOST" && test -n "$FTP_USER" && test -n "$LFTP_PASSWORD" || { echo "FTP-Secrets fehlen"; exit 1; }
+          lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<EOF
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate true
+          set net:max-retries 2
+          set net:timeout 30
+          cd "${FTP_DIR:-httpdocs}"
+          lcd _site
+          mput index.html planet-website-wachstum.html planet-website-nachfolge.html planet.css
+          mirror --reverse --ignore-time --no-perms --verbose assets assets
+          bye
+          EOF
+
+      - name: Live-Stand prüfen
+        run: |
+          for f in index.html planet-website-wachstum.html planet-website-nachfolge.html planet.css; do
+            curl -fsS "https://plnt.group/$f" -o "/tmp/$f"
+            cmp -s "/tmp/$f" "$f" && echo "OK  $f" || { echo "ABWEICHUNG  $f"; exit 1; }
+          done
